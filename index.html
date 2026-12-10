@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>구구단 퀴즈</title>
+<style>
+  :root {
+    --bg: #fff7e8;
+    --card: #ffffff;
+    --ink: #2b2540;
+    --muted: #7a7494;
+    --brand: #ff7a45;
+    --brand-dark: #e5602b;
+    --ok: #1fa971;
+    --ok-bg: #e4f8ee;
+    --bad: #e5484d;
+    --bad-bg: #fdeaea;
+    --line: #eadfca;
+    --gold: #f5b301;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    display: flex; justify-content: center; padding: 20px 14px 40px;
+  }
+  #app { width: 100%; max-width: 560px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: -0.02em; }
+  h1 span { color: var(--brand); }
+  .icon-btn {
+    border: 2px solid var(--line); background: var(--card); border-radius: 12px;
+    padding: 8px 12px; font-size: 15px; cursor: pointer; color: var(--ink);
+  }
+  .card {
+    background: var(--card); border-radius: 22px; padding: 24px 20px;
+    box-shadow: 0 8px 28px rgba(80, 50, 10, 0.10);
+  }
+  .hidden { display: none !important; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+
+  /* 단 선택 */
+  .dan-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 22px; }
+  .dan {
+    border: 3px solid var(--line); background: #fffdf8; border-radius: 16px; padding: 12px 10px;
+    cursor: pointer; text-align: center; font-family: inherit; color: var(--ink);
+    transition: transform .08s, border-color .1s, background .1s;
+  }
+  .dan:hover { transform: translateY(-2px); }
+  .dan .n { display: block; font-size: 26px; font-weight: 800; }
+  .dan .best { display: block; font-size: 13px; margin-top: 4px; color: var(--muted); }
+  .dan .best.has { color: #b07b00; font-weight: 700; }
+  .dan.sel { border-color: var(--brand); background: #fff0e6; }
+
+  .count-row { display: flex; gap: 10px; margin-bottom: 22px; }
+  .count {
+    flex: 1; border: 3px solid var(--line); background: #fffdf8; border-radius: 14px; padding: 12px 0;
+    font-size: 18px; font-weight: 800; cursor: pointer; font-family: inherit; color: var(--ink);
+  }
+  .count.sel { border-color: var(--brand); background: #fff0e6; }
+
+  .btn {
+    display: block; width: 100%; border: 0; border-radius: 16px; padding: 15px; font-size: 18px;
+    font-weight: 800; font-family: inherit; cursor: pointer; color: #fff; background: var(--brand);
+    box-shadow: 0 4px 0 var(--brand-dark); transition: transform .06s, box-shadow .06s;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--brand-dark); }
+  .btn:disabled { background: #cfc8bb; box-shadow: 0 4px 0 #b3ab9c; cursor: not-allowed; }
+  .btn.alt { background: #6c5ce7; box-shadow: 0 4px 0 #4f41c4; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 2px solid var(--line); box-shadow: none; }
+  .stack { display: grid; gap: 10px; margin-top: 14px; }
+
+  /* 퀴즈 */
+  .topbar { display: flex; justify-content: space-between; font-weight: 800; margin-bottom: 8px; }
+  .bar { height: 12px; background: #f1e6d0; border-radius: 99px; overflow: hidden; margin-bottom: 22px; }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffb347, var(--brand)); transition: width .25s; }
+  .tag { display: inline-block; background: #efeafd; color: #5a49c9; border-radius: 99px; padding: 3px 12px; font-size: 13px; font-weight: 800; margin-bottom: 8px; }
+  .q { font-size: 56px; font-weight: 900; text-align: center; margin: 6px 0 18px; letter-spacing: 0.02em; }
+  .q small { color: var(--brand); }
+  .answer-row { display: flex; gap: 10px; }
+  .answer-row input {
+    flex: 1; min-width: 0; font-size: 28px; font-weight: 800; text-align: center; font-family: inherit;
+    border: 3px solid var(--line); border-radius: 14px; padding: 10px; color: var(--ink);
+  }
+  .answer-row input:focus { outline: none; border-color: var(--brand); }
+  .answer-row .btn { width: 120px; padding: 10px; }
+  .feedback { margin-top: 16px; border-radius: 14px; padding: 14px; font-size: 18px; font-weight: 800; text-align: center; min-height: 54px; }
+  .feedback.ok { background: var(--ok-bg); color: var(--ok); }
+  .feedback.bad { background: var(--bad-bg); color: var(--bad); }
+  .feedback .ans { font-size: 26px; display: block; margin-top: 2px; }
+  .shake { animation: shake .3s; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .pop { animation: pop .25s; }
+  @keyframes pop { 0% { transform: scale(.9); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+
+  /* 결과 */
+  .result-top { text-align: center; }
+  .emoji { font-size: 60px; }
+  .big { font-size: 48px; font-weight: 900; margin: 4px 0; }
+  .big small { font-size: 22px; color: var(--muted); }
+  .rate { font-size: 20px; font-weight: 800; color: var(--brand); }
+  .msg { color: var(--muted); margin-top: 8px; }
+  .record {
+    display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 99px;
+    background: #fff4cc; color: #8a6200; font-weight: 800; font-size: 14px;
+  }
+  .wrong-list { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .wrong-list li {
+    background: var(--bad-bg); border-radius: 12px; padding: 9px 14px; font-weight: 700;
+    display: flex; justify-content: space-between;
+  }
+  .wrong-list li b { color: var(--bad); }
+  .foot { text-align: center; color: var(--muted); font-size: 12px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>✖️ 구구단 <span>퀴즈</span></h1>
+    <button class="icon-btn" id="muteBtn" type="button" aria-label="효과음 켜기/끄기">🔊 효과음 켜짐</button>
+  </header>
+
+  <!-- 1. 설정 화면 -->
+  <section class="card" id="screenSelect">
+    <h2>몇 단을 연습할까요?</h2>
+    <p class="sub">단을 고르면 그 단의 최고 기록이 함께 보여요.</p>
+    <div class="dan-grid" id="danGrid"></div>
+
+    <h2>문제는 몇 개?</h2>
+    <div class="count-row" id="countRow"></div>
+
+    <button class="btn" id="startBtn" type="button" disabled>시작하기</button>
+  </section>
+
+  <!-- 2. 퀴즈 화면 -->
+  <section class="card hidden" id="screenQuiz">
+    <div class="topbar"><span id="progressText">1 / 10</span><span id="scoreText">점수 0</span></div>
+    <div class="bar"><i id="barFill"></i></div>
+    <span class="tag" id="modeTag"></span>
+    <div class="q" id="question"></div>
+    <form class="answer-row" id="answerForm" autocomplete="off">
+      <input id="answerInput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="정답" aria-label="정답 입력">
+      <button class="btn" id="submitBtn" type="submit">확인</button>
+    </form>
+    <div class="feedback hidden" id="feedback" aria-live="polite"></div>
+    <div class="stack"><button class="btn hidden" id="nextBtn" type="button">다음 문제 ▶</button></div>
+  </section>
+
+  <!-- 3. 결과 화면 -->
+  <section class="card hidden" id="screenResult">
+    <div class="result-top">
+      <div class="emoji" id="rEmoji"></div>
+      <div class="big" id="rScore"></div>
+      <div class="rate" id="rRate"></div>
+      <div class="msg" id="rMsg"></div>
+      <div class="record hidden" id="rRecord"></div>
+    </div>
+    <ul class="wrong-list" id="wrongList"></ul>
+    <div class="stack">
+      <button class="btn alt hidden" id="retryWrongBtn" type="button">❌ 틀린 문제만 다시 풀기</button>
+      <button class="btn" id="againBtn" type="button">🔁 같은 설정으로 다시 풀기</button>
+      <button class="btn ghost" id="homeBtn" type="button">🏠 처음으로</button>
+    </div>
+  </section>
+
+  <p class="foot">기록은 이 브라우저에 저장돼요.</p>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ───────── 저장소 (단별 최고 기록) ───────── */
+  const STORE_KEY = 'gugudan-quiz-best-v1';
+  const loadBest = () => {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; }
+  };
+  const saveBest = (obj) => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(obj)); } catch (e) { /* 저장 불가 환경이면 무시 */ }
+  };
+  let best = loadBest();
+
+  /* ───────── 효과음 (WebAudio) ───────── */
+  let audioCtx = null;
+  let muted = false;
+  try { muted = localStorage.getItem('gugudan-quiz-muted') === '1'; } catch (e) {}
+
+  function getCtx() {
+    if (!audioCtx) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (C) audioCtx = new C();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(freq, start, dur, type, vol) {
+    if (muted) return;
+    const c = getCtx();
+    if (!c) return;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    const t = c.currentTime + start;
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.25, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  const playCorrect = () => { tone(660, 0, 0.12, 'sine', 0.28); tone(880, 0.1, 0.12, 'sine', 0.28); tone(1175, 0.2, 0.25, 'sine', 0.28); };
+  const playWrong = () => { tone(220, 0, 0.18, 'sawtooth', 0.16); tone(165, 0.16, 0.32, 'sawtooth', 0.16); };
+  const playFinish = () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.2, 'triangle', 0.25)); };
+
+  /* ───────── 요소 ───────── */
+  const $ = (id) => document.getElementById(id);
+  const screens = { select: $('screenSelect'), quiz: $('screenQuiz'), result: $('screenResult') };
+  const show = (name) => Object.entries(screens).forEach(([k, el]) => el.classList.toggle('hidden', k !== name));
+
+  const muteBtn = $('muteBtn');
+  const renderMute = () => { muteBtn.textContent = muted ? '🔇 효과음 꺼짐' : '🔊 효과음 켜짐'; };
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    try { localStorage.setItem('gugudan-quiz-muted', muted ? '1' : '0'); } catch (e) {}
+    renderMute();
+    if (!muted) playCorrect();
+  });
+  renderMute();
+
+  /* ───────── 설정 화면 ───────── */
+  let selDan = null;
+  let selCount = 10;
+
+  function renderSelect() {
+    const grid = $('danGrid');
+    grid.innerHTML = '';
+    for (let d = 2; d <= 9; d++) {
+      const b = best[d];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dan' + (selDan === d ? ' sel' : '');
+      btn.innerHTML = '<span class="n">' + d + '단</span>' +
+        '<span class="best' + (b ? ' has' : '') + '">' +
+        (b ? '🏆 최고 ' + b.score + '/' + b.total + ' (' + b.pct + '%)' : '기록 없음') + '</span>';
+      btn.addEventListener('click', () => { selDan = d; renderSelect(); });
+      grid.appendChild(btn);
+    }
+    const row = $('countRow');
+    row.innerHTML = '';
+    [5, 10, 15].forEach((n) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'count' + (selCount === n ? ' sel' : '');
+      btn.textContent = n + '문제';
+      btn.addEventListener('click', () => { selCount = n; renderSelect(); });
+      row.appendChild(btn);
+    });
+    $('startBtn').disabled = selDan === null;
+  }
+
+  /* ───────── 문제 만들기 ───────── */
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  // 1~9를 섞은 덱을 이어 붙여, 같은 문제가 연달아 나오지 않게 한다.
+  function makeQuestions(dan, count) {
+    const out = [];
+    while (out.length < count) {
+      let deck = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      if (out.length && deck[0] === out[out.length - 1].b) deck.push(deck.shift());
+      deck.forEach((b) => { if (out.length < count) out.push({ a: dan, b }); });
+    }
+    return out;
+  }
+
+  /* ───────── 퀴즈 진행 ───────── */
+  let game = null; // { dan, count, questions, idx, score, wrong, review, locked }
+  let autoTimer = null;
+
+  function startGame(dan, count, questions, review) {
+    clearTimeout(autoTimer);
+    game = { dan, count, questions, idx: 0, score: 0, wrong: [], review, locked: false };
+    show('quiz');
+    showQuestion();
+  }
+
+  function showQuestion() {
+    const g = game;
+    const q = g.questions[g.idx];
+    g.locked = false;
+    $('progressText').textContent = (g.idx + 1) + ' / ' + g.questions.length;
+    $('scoreText').textContent = '점수 ' + g.score;
+    $('barFill').style.width = (g.idx / g.questions.length * 100) + '%';
+    $('modeTag').textContent = g.review ? '🔁 틀린 문제 복습' : g.dan + '단';
+    $('question').innerHTML = q.a + ' × ' + q.b + ' = <small>?</small>';
+    const input = $('answerInput');
+    input.value = ''; input.readOnly = false;
+    $('submitBtn').disabled = false;
+    $('feedback').className = 'feedback hidden';
+    $('nextBtn').classList.add('hidden');
+    input.focus();
+  }
+
+  function submitAnswer(e) {
+    e.preventDefault();
+    const g = game;
+    if (!g || g.locked) return;
+    const input = $('answerInput');
+    const raw = input.value.trim();
+    if (!/^\d+$/.test(raw)) {
+      input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
+      return;
+    }
+    const q = g.questions[g.idx];
+    const correct = q.a * q.b;
+    g.locked = true;
+    input.readOnly = true;
+    $('submitBtn').disabled = true;
+
+    const fb = $('feedback');
+    if (parseInt(raw, 10) === correct) {
+      g.score++;
+      playCorrect();
+      fb.className = 'feedback ok pop';
+      fb.textContent = '정답! 🎉';
+      $('scoreText').textContent = '점수 ' + g.score;
+      autoTimer = setTimeout(nextQuestion, 900);
+    } else {
+      g.wrong.push(q);
+      playWrong();
+      fb.className = 'feedback bad pop';
+      fb.innerHTML = '아쉬워요 😢 정답은<span class="ans">' + q.a + ' × ' + q.b + ' = ' + correct + '</span>';
+      const nb = $('nextBtn');
+      nb.textContent = g.idx + 1 >= g.questions.length ? '결과 보기 ▶' : '다음 문제 ▶';
+      nb.classList.remove('hidden');
+      nb.focus();
+    }
+  }
+
+  function nextQuestion() {
+    clearTimeout(autoTimer);
+    if (!game) return;
+    game.idx++;
+    if (game.idx >= game.questions.length) finishGame();
+    else showQuestion();
+  }
+
+  /* ───────── 결과 ───────── */
+  function finishGame() {
+    const g = game;
+    const total = g.questions.length;
+    const pct = Math.round(g.score / total * 100);
+    $('barFill').style.width = '100%';
+
+    let newRecord = false;
+    if (!g.review) {
+      const prev = best[g.dan];
+      // 정답률이 더 높으면 갱신, 같으면 문제 수가 더 많은 쪽을 최고 기록으로 본다.
+      if (!prev || pct > prev.pct || (pct === prev.pct && total > prev.total)) {
+        best[g.dan] = { score: g.score, total, pct };
+        saveBest(best);
+        newRecord = true;
+      }
+    }
+
+    $('rEmoji').textContent = pct === 100 ? '🏆' : pct >= 80 ? '🎉' : pct >= 50 ? '😊' : '💪';
+    $('rScore').innerHTML = g.score + '<small> / ' + total + '</small>';
+    $('rRate').textContent = '정답률 ' + pct + '%';
+    $('rMsg').textContent = pct === 100 ? '완벽해요! 구구단 박사님!' :
+      pct >= 80 ? '정말 잘했어요!' : pct >= 50 ? '좋아요, 조금만 더 연습해 봐요!' : '괜찮아요, 다시 도전해 봐요!';
+
+    const rec = $('rRecord');
+    if (newRecord) { rec.textContent = '🏅 ' + g.dan + '단 최고 기록 달성!'; rec.classList.remove('hidden'); }
+    else if (!g.review && best[g.dan]) {
+      rec.textContent = '🏆 ' + g.dan + '단 최고 ' + best[g.dan].score + '/' + best[g.dan].total + ' (' + best[g.dan].pct + '%)';
+      rec.classList.remove('hidden');
+    } else rec.classList.add('hidden');
+
+    const list = $('wrongList');
+    list.innerHTML = '';
+    g.wrong.forEach((q) => {
+      const li = document.createElement('li');
+      li.innerHTML = '<span>' + q.a + ' × ' + q.b + '</span><b>= ' + (q.a * q.b) + '</b>';
+      list.appendChild(li);
+    });
+    $('retryWrongBtn').classList.toggle('hidden', g.wrong.length === 0);
+    $('retryWrongBtn').textContent = '❌ 틀린 문제만 다시 풀기 (' + g.wrong.length + '개)';
+    $('againBtn').textContent = g.review ? '🔁 처음 설정으로 새로 풀기' : '🔁 같은 설정으로 다시 풀기';
+
+    playFinish();
+    show('result');
+  }
+
+  /* ───────── 이벤트 연결 ───────── */
+  $('startBtn').addEventListener('click', () => {
+    getCtx(); // 첫 클릭에서 오디오 잠금 해제
+    if (selDan === null) return;
+    startGame(selDan, selCount, makeQuestions(selDan, selCount), false);
+  });
+  $('answerForm').addEventListener('submit', submitAnswer);
+  $('nextBtn').addEventListener('click', nextQuestion);
+
+  $('retryWrongBtn').addEventListener('click', () => {
+    if (!game || !game.wrong.length) return;
+    startGame(game.dan, game.count, shuffle(game.wrong), true);
+  });
+  $('againBtn').addEventListener('click', () => {
+    if (!game) return;
+    startGame(game.dan, game.count, makeQuestions(game.dan, game.count), false);
+  });
+  $('homeBtn').addEventListener('click', () => {
+    clearTimeout(autoTimer);
+    renderSelect();
+    show('select');
+  });
+
+  renderSelect();
+  show('select');
+})();
+</script>
+</body>
+</html>
